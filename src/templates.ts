@@ -1,0 +1,308 @@
+type TemplateContext = {
+  name: string;
+  packageManager: string;
+};
+
+const licenseText = `MIT License
+
+Copyright (c) 2026
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+`;
+
+export function createTemplateFiles(
+  context: TemplateContext,
+): Map<string, string> {
+  const { name, packageManager } = context;
+  const binaryName = name;
+
+  return new Map<string, string>([
+    [
+      "src/index.ts",
+      `#!/usr/bin/env bun
+import { Command } from "commander";
+import { helloCommand } from "./commands/hello";
+
+export function createProgram() {
+  const program = new Command();
+
+  program
+    .name("${binaryName}")
+    .description("A Bun-powered TypeScript CLI.")
+    .version("0.1.0");
+
+  program.addCommand(helloCommand());
+
+  return program;
+}
+
+if (import.meta.main) {
+  createProgram().parse();
+}
+`,
+    ],
+    [
+      "src/commands/hello.ts",
+      `import { Command } from "commander";
+import { logger } from "../utils/logger";
+
+export function helloCommand() {
+  return new Command("hello")
+    .description("Print a friendly greeting.")
+    .argument("[name]", "name to greet", "developer")
+    .action((name: string) => {
+      logger.success(\`Hello, \${name}!\`);
+    });
+}
+`,
+    ],
+    [
+      "src/utils/logger.ts",
+      `export const logger = {
+  info(message: string) {
+    console.log(message);
+  },
+  success(message: string) {
+    console.log(\`Success: \${message}\`);
+  },
+  warn(message: string) {
+    console.warn(\`Warning: \${message}\`);
+  },
+  error(message: string) {
+    console.error(\`Error: \${message}\`);
+  },
+};
+`,
+    ],
+    [
+      "test/index.test.ts",
+      `import { describe, expect, test } from "bun:test";
+import { createProgram } from "../src/index";
+
+describe("${binaryName}", () => {
+  test("registers the hello command", () => {
+    const program = createProgram();
+
+    expect(program.name()).toBe("${binaryName}");
+    expect(program.commands.map((command) => command.name())).toContain("hello");
+  });
+});
+`,
+    ],
+    [
+      "package.json",
+      `${JSON.stringify(
+        {
+          name,
+          version: "0.1.0",
+          description: "A Bun-powered TypeScript CLI.",
+          license: "MIT",
+          type: "module",
+          bin: {
+            [binaryName]: "./dist/index.js",
+          },
+          files: ["dist", "README.md", "LICENSE"],
+          scripts: {
+            dev: "bun run src/index.ts",
+            test: "bun test",
+            lint: "biome check .",
+            format: "biome format --write .",
+            build:
+              "bun build src/index.ts --target=bun --outdir=dist --entry-naming=index.js",
+            compile: `bun build src/index.ts --compile --outfile=dist/${binaryName}`,
+          },
+          dependencies: {
+            commander: "^12.1.0",
+          },
+          devDependencies: {
+            "@biomejs/biome": "^1.9.4",
+            "@types/bun": "^1.1.14",
+            typescript: "^5.6.3",
+          },
+          engines: {
+            bun: ">=1.1.0",
+          },
+        },
+        null,
+        2,
+      )}
+`,
+    ],
+    [
+      "tsconfig.json",
+      `{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["bun"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test"]
+}
+`,
+    ],
+    [
+      "biome.json",
+      `{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "ignore": ["dist", "node_modules"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always"
+    }
+  }
+}
+`,
+    ],
+    [
+      "README.md",
+      `# ${name}
+
+A Bun-powered TypeScript CLI starter generated by create-devtool.
+
+## Installation
+
+\`\`\`bash
+${packageManager} install
+\`\`\`
+
+To use the CLI locally after building:
+
+\`\`\`bash
+${packageManager} run build
+bun dist/index.js hello
+\`\`\`
+
+## Usage
+
+\`\`\`bash
+${packageManager} run dev -- hello Alice
+${binaryName} hello Alice
+\`\`\`
+
+## Development
+
+\`\`\`bash
+${packageManager} install
+${packageManager} run dev -- hello developer
+${packageManager} run test
+${packageManager} run lint
+${packageManager} run format
+\`\`\`
+
+Add commands under \`src/commands\` and register them in \`src/index.ts\`.
+
+## Build
+
+\`\`\`bash
+${packageManager} run build
+\`\`\`
+
+The bundled CLI is emitted to \`dist/index.js\`.
+
+## Single Binary
+
+\`\`\`bash
+${packageManager} run compile
+./dist/${binaryName} hello
+\`\`\`
+
+The \`compile\` script uses \`bun build --compile\` to create a standalone executable.
+
+## Publishing to npm
+
+1. Choose a unique package name in \`package.json\`.
+2. Run \`${packageManager} run test\`, \`${packageManager} run lint\`, and \`${packageManager} run build\`.
+3. Log in with \`npm login\`.
+4. Publish with \`npm publish --access public\`.
+`,
+    ],
+    [
+      ".gitignore",
+      `node_modules
+dist
+coverage
+.env
+.DS_Store
+*.log
+`,
+    ],
+    [
+      ".github/workflows/ci.yml",
+      `name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Test
+        run: bun run test
+
+      - name: Build
+        run: bun run build
+
+      - name: Compile
+        run: bun run compile
+`,
+    ],
+    ["LICENSE", licenseText],
+  ]);
+}

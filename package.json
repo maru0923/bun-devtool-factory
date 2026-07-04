@@ -1,0 +1,31 @@
+{
+  "name": "create-devtool",
+  "version": "0.1.0",
+  "description": "A Bun + TypeScript factory CLI for generating engineer-focused CLI tools.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "devtool": "./dist/index.js",
+    "create-devtool": "./dist/index.js"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "test": "bun test",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "build": "bun build src/index.ts --target=bun --outdir=dist --entry-naming=index.js",
+    "compile": "bun build src/index.ts --compile --outfile=dist/devtool"
+  },
+  "dependencies": {
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/bun": "^1.1.14",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "bun": ">=1.1.0"
+  }
+}
